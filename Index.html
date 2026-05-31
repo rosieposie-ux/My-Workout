@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Training">
+<title>Training</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08080B;--surface:#0D0D11;--card:#13131A;--card2:#1A1A23;
+  --border:#1E1E28;--border2:#28283A;
+  --accent:#A8FF00;--accent-dim:rgba(168,255,0,0.1);--accent-border:rgba(168,255,0,0.22);
+  --text:#EDEDF2;--text2:#8E8EA0;--text3:#3E3E50;
+  --ok:#2ECC71;--bad:#E74C3C;--gold:#FFD60A;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;min-height:100vh;overscroll-behavior:none}
+input,textarea{font-size:16px!important;font-family:inherit}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+::-webkit-scrollbar{display:none}
+
+/* ── Header ── */
+#hdr{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding:16px 18px 0}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.hdr-title{font-size:28px;font-weight:800;letter-spacing:-.7px;line-height:1}
+.hdr-sub{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.8px;margin-top:4px;text-transform:uppercase}
+.hdr-right{text-align:right}
+.hdr-pct{font-size:28px;font-weight:800;color:var(--accent);line-height:1}
+.hdr-done{font-size:11px;color:var(--text2);margin-top:3px}
+.prog-bar{height:2px;background:var(--border);border-radius:2px;margin:0 0 14px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+.day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px}
+.day-tab{flex-shrink:0;padding:7px 15px;border-radius:8px;border:1px solid transparent;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:1.2px;font-family:inherit;transition:all .15s}
+.day-tab.on{background:var(--accent);color:#000;border-color:var(--accent)}
+.day-tab:not(.on):not(.today){background:var(--card);color:var(--text2)}
+.plain-hdr{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+.plain-hdr h1{font-size:28px;font-weight:800;letter-spacing:-.7px}
+.plain-hdr p{font-size:12px;color:var(--text2);margin-top:5px}
+
+/* ── Content ── */
+#content{padding:12px 18px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.sec-label{font-size:10px;color:var(--text3);font-weight:800;letter-spacing:2px;padding:18px 0 10px;border-bottom:1px solid var(--border);margin-bottom:10px;text-transform:uppercase}
+
+/* ── Exercise card ── */
+.ex{background:var(--card);border-radius:16px;margin-bottom:10px;padding:15px;border:1px solid var(--border);transition:border-color .25s,background .25s}
+.ex.done{background:linear-gradient(135deg,#13131A 0%,#131A0E 100%);border-color:rgba(168,255,0,.18)}
+
+/* Checkbox */
+.chk-wrap{flex-shrink:0;cursor:pointer;user-select:none;margin-top:2px}
+.chk-wrap input{display:none}
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.chk-wrap input:checked~.chk{background:var(--accent);border-color:var(--accent)}
+.chk-ok{display:none;font-size:13px;font-weight:900;color:#000}
+.chk-wrap input:checked~.chk .chk-ok{display:block}
+
+/* Exercise header */
+.ex-top{display:flex;align-items:flex-start;gap:12px}
+.ex-head{flex:1;min-width:0}
+.ex-name-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ex-name{font-size:15px;font-weight:700;line-height:1.3;flex:1;transition:color .2s,text-decoration .2s}
+.done .ex-name{color:var(--text2);text-decoration:line-through;text-decoration-color:var(--text3)}
+.ex-p{font-size:12px;color:var(--accent);font-weight:600;margin-top:3px;opacity:.9;transition:opacity .2s}
+.done .ex-p{opacity:.35}
+
+/* Info button */
+.info-btn{flex-shrink:0;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--text2);font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.3px;transition:all .15s;white-space:nowrap}
+.info-btn.open{background:var(--accent-dim);border-color:var(--accent-border);color:var(--accent)}
+
+/* Inputs */
+.inputs-row{display:flex;gap:8px;margin:13px 0 10px}
+.inp-g{flex:1;min-width:0}
+.inp-lbl{display:block;font-size:9px;color:var(--text3);font-weight:800;letter-spacing:1.2px;margin-bottom:5px;text-transform:uppercase}
+.inp-lbl-sub{font-size:9px;color:var(--gold);font-weight:700}
+.inp{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 8px;color:var(--text);font-size:17px;font-weight:700;font-family:inherit;text-align:center;-webkit-appearance:none;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--accent-border)}
+
+/* Notes */
+.notes-wrap{margin-top:10px}
+.notes-lbl{font-size:9px;color:var(--text3);font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:5px;display:block}
+.inp-notes{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-size:15px;font-family:inherit;-webkit-appearance:none;outline:none;resize:none;min-height:40px;line-height:1.5;transition:border-color .15s}
+.inp-notes::placeholder{color:var(--text3);font-size:14px}
+.inp-notes:focus{border-color:var(--accent-border)}
+
+/* Timer button */
+
+/* Detail panel */
+.detail-panel{max-height:0;overflow:hidden;transition:max-height .3s cubic-bezier(.4,0,.2,1),opacity .2s;opacity:0}
+.detail-panel.open{max-height:700px;opacity:1}
+.detail-inner{padding:14px 0 4px;border-top:1px solid var(--border);margin-top:14px}
+.detail-desc{font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:14px}
+.muscles{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.muscle-tag{background:var(--accent-dim);border:1px solid var(--accent-border);border-radius:20px;padding:4px 11px;font-size:11px;color:var(--accent);font-weight:600;letter-spacing:.2px}
+
+/* Save */
+.save-btn{width:100%;padding:17px;border-radius:13px;border:none;font-size:14px;font-weight:800;letter-spacing:2px;font-family:inherit;cursor:pointer;margin-top:8px;transition:background .3s,color .3s,transform .1s}
+.save-btn:active{transform:scale(.98)}
+.save-btn.go{background:var(--accent);color:#000}
+.save-btn.yes{background:var(--ok);color:#fff}
+
+/* History */
+.hist-card{background:var(--card);border-radius:14px;padding:15px;margin-bottom:10px;border:1px solid var(--border)}
+.hist-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.hist-day{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.hist-sub{font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+.hist-date{font-size:12px;color:var(--text2);margin-top:5px}
+.del-btn{background:none;border:none;cursor:pointer;padding:6px;opacity:.3;font-size:16px;flex-shrink:0}
+.hist-ex{padding:8px 0;border-top:1px solid var(--border)}
+.hist-ex-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hist-ex-name{font-size:13px;font-weight:600;flex:1}
+.hist-ex-name.done{color:var(--accent)}
+.hist-ex-vals{font-size:12px;color:var(--text2);flex-shrink:0}
+.hist-ex-notes{font-size:12px;color:var(--text2);margin-top:3px;font-style:italic;line-height:1.4}
+
+/* Progress */
+.prog-ex{background:var(--card);border-radius:13px;margin-bottom:8px;border:1px solid var(--border);overflow:hidden}
+.prog-ex-hdr{padding:14px 15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.prog-ex-name{font-size:15px;font-weight:700}
+.prog-ex-meta{font-size:11px;color:var(--text2);margin-top:3px}
+.prog-latest{font-size:22px;font-weight:800;color:var(--accent)}
+.prog-rows{border-top:1px solid var(--border)}
+.prog-row-item{display:flex;justify-content:space-between;align-items:center;padding:9px 15px;border-bottom:1px solid var(--border)}
+.prog-row-item:last-child{border-bottom:none}
+.prog-date{font-size:12px;color:var(--text2)}
+.prog-right{display:flex;align-items:center;gap:10px}
+.prog-diff{font-size:11px;font-weight:800}
+.prog-diff.up{color:var(--ok)}
+.prog-diff.dn{color:var(--bad)}
+.prog-kg{font-size:15px;font-weight:800;color:var(--accent)}
+.prog-sr{font-size:11px;color:var(--text2)}
+
+/* Empty */
+.empty{text-align:center;padding:70px 0 40px;color:var(--text2)}
+.empty-icon{font-size:40px;margin-bottom:14px}
+.empty p{font-size:15px;font-weight:600}
+.empty small{font-size:13px;color:var(--text3);display:block;margin-top:6px}
+
+#timer{position:fixed;top:calc(env(safe-area-inset-top,0px)+80px);left:50%;transform:translateX(-50%) translateY(-8px);background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#timer.show{opacity:1;pointer-events:all;transform:translateX(-50%) translateY(0)}
+#timer.urgent{border-color:rgba(231,76,60,.4)}
+#timer-display{font-size:26px;font-weight:800;color:var(--accent);letter-spacing:1px;min-width:54px}
+#timer.urgent #timer-display{color:var(--bad)}
+.timer-label{font-size:10px;color:var(--text2);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.timer-dismiss{background:var(--border);border:none;border-radius:8px;padding:6px 12px;color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+#fab-wrap{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:25;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#fab{width:54px;height:54px;border-radius:50%;background:var(--accent);border:none;font-size:22px;cursor:pointer;box-shadow:0 4px 16px rgba(168,255,0,.3);transition:transform .15s;display:flex;align-items:center;justify-content:center}
+#fab:active{transform:scale(.93)}
+#fab-picker{display:flex;flex-direction:column;align-items:flex-end;gap:6px;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#fab-picker.open{opacity:1;pointer-events:all;transform:translateY(0)}
+#fab-picker button{background:var(--card2);border:1px solid var(--border2);border-radius:22px;padding:9px 18px;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+
+/* Bottom nav */
+#nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;padding:12px 0 11px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;transition:opacity .15s}
+.nav-icon{font-size:21px}
+.nav-lbl{font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--text3);transition:color .15s}
+.nav-btn.on .nav-lbl{color:var(--accent)}
+
+/* ── VO2 Timer ── */
+.vo2-card{background:var(--card);border-radius:16px;margin-bottom:16px;border:1px solid var(--border);overflow:hidden;transition:border-color .4s}
+.vo2-card.working{border-color:rgba(168,255,0,.4)}
+.vo2-card.resting{border-color:rgba(142,142,160,.25)}
+.vo2-card.finished{border-color:rgba(46,204,113,.4)}
+.vo2-header{padding:15px}
+.vo2-title{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+.vo2-setup{display:flex;gap:8px}
+.vo2-inp-g{flex:1}
+.vo2-inp-lbl{display:block;font-size:9px;color:var(--text3);font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:5px}
+.vo2-inp{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 6px;color:var(--text);font-size:17px;font-weight:700;font-family:inherit;text-align:center;-webkit-appearance:none;outline:none}
+.vo2-inp:focus{border-color:var(--accent-border)}
+.vo2-screen{display:none;flex-direction:column;align-items:center;padding:22px 15px 10px;background:var(--surface)}
+.vo2-phase-label{font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;transition:color .4s;color:var(--text2)}
+.vo2-ring-wrap{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.vo2-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.vo2-track{fill:none;stroke:var(--border);stroke-width:12}
+.vo2-progress{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;stroke-dasharray:503;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear,stroke .4s}
+.vo2-countdown{font-size:52px;font-weight:800;letter-spacing:-2px;color:var(--text);line-height:1;transition:color .3s;position:relative;z-index:1}
+.vo2-round-text{font-size:12px;color:var(--text2);font-weight:600;letter-spacing:.5px;margin-bottom:14px}
+.vo2-dots{display:flex;gap:9px;margin-bottom:0}
+.vo2-dot{width:10px;height:10px;border-radius:50%;background:var(--border2);transition:all .3s}
+.vo2-dot.active{background:var(--accent);box-shadow:0 0 8px rgba(168,255,0,.5)}
+.vo2-dot.done{background:rgba(168,255,0,.3)}
+.vo2-controls{display:flex;gap:8px;padding:12px 15px 15px}
+.vo2-btn-start{flex:1;padding:15px;border-radius:12px;border:none;font-size:14px;font-weight:800;letter-spacing:2px;font-family:inherit;cursor:pointer;background:var(--accent);color:#000;transition:all .2s}
+.vo2-btn-start.paused{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.vo2-btn-stop{padding:15px 18px;border-radius:12px;border:1px solid var(--border2);font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;background:transparent;color:var(--text2)}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div id="content"></div>
+
+<div id="timer"><div><div class="timer-label">REST</div><div id="timer-display">2:00</div></div><button class="timer-dismiss" onclick="dismissTimer()">✕</button></div>
+<div id="fab-wrap"><div id="fab-picker"><button onclick="startTimer(90);closePicker()">90s</button><button onclick="startTimer(120);closePicker()">2 min</button><button onclick="startTimer(180);closePicker()">3 min</button></div><button id="fab" onclick="togglePicker()">⏱</button></div>
+
+<nav id="nav">
+  <button class="nav-btn on" onclick="setTab('workout')"><span class="nav-icon">🏋️</span><span class="nav-lbl">WORKOUT</span></button>
+  <button class="nav-btn" onclick="setTab('history')"><span class="nav-icon">📅</span><span class="nav-lbl">HISTORY</span></button>
+  <button class="nav-btn" onclick="setTab('progress')"><span class="nav-icon">📈</span><span class="nav-lbl">PROGRESS</span></button>
+</nav>
+
+<script>
+const DAYS=[
+  {key:"monday",short:"MON",label:"Monday",sub:"Lower Body + Bone Density",sections:[
+    {name:"WARM-UP & MOBILITY \u2014 10 min",exs:[
+      {id:"m-w1",name:"Hip Circles",p:"10 ea. direction",tip:"Both directions; loosen the hip capsule",pattern:"mobility",muscles:["Hip Flexors", "Glutes", "IT Band"],desc:"Stand on one foot or hold a support. Draw large circles with your free knee, rotating the hip joint fully. Reverse direction. This opens the hip capsule before loading."},
+      {id:"m-w2",name:"Leg Swings (front/back)",p:"x 10 ea.",tip:"Hold wall for balance; full range",pattern:"mobility",muscles:["Hip Flexors", "Hamstrings"],desc:"Stand sideways to a wall with one hand for support. Swing one leg forward and back in a controlled arc, gradually increasing range. Keep your core braced and the standing leg soft."},
+      {id:"m-w3",name:"Lateral Leg Swings",p:"x 10 ea.",tip:"Swing across body and out wide",pattern:"mobility",muscles:["Adductors", "Glutes", "Hip Abductors"],desc:"Face the wall with both hands for balance. Swing one leg across your body then out to the side. Let momentum carry the leg, not force. Opens the inner thigh and outer hip."},
+      {id:"m-w4",name:"Glute Bridge",p:"x 15",tip:"Activate glutes before loading",track:"sr",pattern:"core",muscles:["Glutes", "Hamstrings", "Core"],desc:"Lie on your back with knees bent and feet flat. Drive your hips up until your body forms a straight line from knees to shoulders. Squeeze glutes at the top, hold 1 second, lower with control."},
+      {id:"m-w5",name:"Deep Squat Hold",p:"30 sec",tip:"Hold goblet or TRX; chest tall",pattern:"squat",muscles:["Hip Flexors", "Adductors", "Ankles"],desc:"Hold a goblet weight or TRX straps for support and lower into your deepest squat position. Keep heels flat on the floor and your chest proud. This stretches the hips, ankles, and inner thighs simultaneously."},
+      {id:"m-w6",name:"Ankle Circles",p:"x 10 ea.",tip:"Seated or standing",pattern:"mobility",muscles:["Ankles", "Calves"],desc:"Lift one foot and draw large circles with your toes \u2014 10 clockwise then 10 counter-clockwise. Ankle mobility directly impacts squat depth and knee tracking."},
+    ]},
+    {name:"COMPOUND STRENGTH",exs:[
+      {id:"m-s1",name:"Back Squat",p:"4 \u00d7 5",tip:"Heavy. 3-sec eccentric. Rest 2\u20133 min. Primary bone density driver.",track:"wsr",pattern:"squat",muscles:["Quads", "Glutes", "Hamstrings", "Core", "Erectors"],desc:"Stand with the barbell across your upper traps. Brace hard, push knees out over toes, and lower for 3 seconds until thighs are at least parallel. Drive through your heels to stand. This is your most important lift for bone density and total strength.",yt:"barbell+back+squat+form+tutorial"},
+      {id:"m-s2",name:"Romanian Deadlift",p:"3 \u00d7 8",tip:"Hinge at hips; soft knee; bar stays close to legs.",track:"wsr",pattern:"hinge",muscles:["Hamstrings", "Glutes", "Erectors"],desc:"Hold the bar at hip height with a soft knee. Push your hips back as you lower the bar down your legs, feeling a deep hamstring stretch. Drive your hips forward to stand. Keep the bar in contact with your legs throughout.",yt:"romanian+deadlift+form+tutorial"},
+      {id:"m-s3",name:"Bulgarian Split Squat",p:"3 \u00d7 8 ea.",tip:"Rear foot elevated. Go heavy once form is solid.",track:"wsr",pattern:"lunge",muscles:["Quads", "Glutes", "Hip Flexors"],desc:"Place your rear foot on a bench, step your front foot forward. Lower your back knee toward the floor, keeping your torso upright and front knee tracking over your toes. Drive through your front heel to return. One of the most effective single-leg movements for women.",yt:"bulgarian+split+squat+form+tutorial"},
+      {id:"m-s4",name:"Hip Thrust (barbell)",p:"3 \u00d7 12",tip:"Drive through heels; pause 1 sec at top.",track:"wsr",pattern:"hinge",muscles:["Glutes", "Hamstrings", "Core"],desc:"Sit with your upper back on a bench and the barbell across your hips. Plant your feet flat, brace your core, and drive your hips up until your body forms a straight line. Squeeze your glutes hard at the top and hold for 1 second before lowering.",yt:"hip+thrust+barbell+form+tutorial"},
+      {id:"m-s5",name:"Single-Leg Calf Raise",p:"3 \u00d7 15 ea.",tip:"Off a step for full range. Slow and controlled.",track:"sr",pattern:"mobility",muscles:["Calves", "Achilles", "Ankle Stabilisers"],desc:"Stand on one foot on the edge of a step, heel hanging off. Lower your heel below the step, then rise as high as possible onto your toes. Slow and controlled \u2014 this is about tendon health and bone density in the lower leg, not just muscle.",yt:"single+leg+calf+raise+proper+form"},
+    ]},
+    {name:"IMPACT LOADING \u2014 bone density",exs:[
+      {id:"m-i1",name:"Box Jump",p:"3 \u00d7 5",tip:"Land softly with bent knees. Step down. Impact stimulus is the goal.",track:"sr",pattern:"jump",muscles:["Quads", "Glutes", "Calves"],desc:"Stand facing a box. Swing your arms, bend your knees, and jump onto the box with both feet, landing softly with bent knees. Step down \u2014 never jump down. The impact of landing is what signals bone to remodel and strengthen.",yt:"box+jump+form+tutorial"},
+      {id:"m-i2",name:"Jump Rope",p:"3 \u00d7 1 min",tip:"Ground impact directly stimulates bone remodelling.",pattern:"jump",muscles:["Calves", "Coordination", "Bone Density"],desc:"Skip continuously for 1 minute. Alternate feet or use a two-foot hop. Jump rope is one of the most effective bone density tools \u2014 each landing sends an impact signal through your skeletal system. Stay light on your feet.",yt:"jump+rope+beginner+tutorial"},
+    ]},
+    {name:"CORE",exs:[
+      {id:"m-c1",name:"Deadbug",p:"3 \u00d7 10 ea.",tip:"Press lower back into floor. Slow.",track:"sr",pattern:"core",muscles:["Deep Core", "Hip Flexors", "Coordination"],desc:"Lie on your back with arms pointing to the ceiling and knees at 90\u00b0. Press your lower back into the floor \u2014 keep it there. Lower one arm overhead and the opposite leg simultaneously, then return. Slow is hard; slow is the point.",yt:"deadbug+exercise+form+tutorial"},
+      {id:"m-c2",name:"Side Plank",p:"3 \u00d7 30 sec ea.",tip:"Straight line head to heel; hips high.",track:"sr",pattern:"core",muscles:["Obliques", "Lateral Core", "Glute Med"],desc:"Lie on your side, propped on your forearm with feet stacked. Lift your hips until your body forms a straight line from head to heel. Resist the urge to let your hips sag or pike. Progress to leg raises or hip dips once the hold feels easy.",yt:"side+plank+form+benefits"},
+    ]},
+    {name:"COOL-DOWN STRETCH \u2014 10 min",exs:[
+      {id:"m-d1",name:"Hip Flexor Stretch (kneeling)",p:"90 sec ea.",tip:"Lunge position; tuck pelvis.",pattern:"mobility",muscles:["Hip Flexors", "Psoas"],desc:"Kneel on one knee in a lunge position. Tuck your pelvis under (posteriorly tilt) so your lower back flattens. You should feel a deep stretch in the front of your rear hip. Tight hip flexors limit squat depth and cause lower back pain."},
+      {id:"m-d2",name:"Lying Hamstring Stretch",p:"90 sec ea.",tip:"Loop band around foot; gentle.",pattern:"mobility",muscles:["Hamstrings", "Sciatic Nerve"],desc:"Lie on your back and loop a resistance band around one foot. Straighten the leg toward the ceiling until you feel a comfortable stretch. Hold without forcing. Gentle long holds (60\u201390 seconds) are more effective than aggressive stretching."},
+      {id:"m-d3",name:"Pigeon Pose",p:"90 sec ea.",tip:"Glute and external rotator release.",pattern:"mobility",muscles:["Glutes", "Piriformis", "Hip Rotators"],desc:"From a plank, bring one knee forward to your wrist and extend the other leg back. Lower your hips toward the floor. Walk your hands forward and fold. This releases the deep external rotators of the hip \u2014 essential after heavy leg work."},
+      {id:"m-d4",name:"Adductor Stretch (wide-leg)",p:"60 sec",tip:"Seated or standing.",pattern:"mobility",muscles:["Adductors", "Inner Thigh", "Groin"],desc:"Sit on the floor with legs spread wide. Hinge forward from the hips, walking your hands out in front of you. Hold at a comfortable depth. Can also be done standing in a wide stance, shifting weight side to side."},
+    ]},
+  ]},
+  {key:"tuesday",short:"TUE",label:"Tuesday",sub:"Zone 2 + Full Body Mobility",sections:[
+    {name:"ZONE 2 CARDIO \u2014 40 min",exs:[
+      {id:"t-c1",name:"Bike / Rower / Incline Walk",p:"40 min",tip:"Conversational pace. 60\u201370% max HR. If you can't speak in full sentences, slow down.",pattern:"cardio",muscles:["Heart", "Lungs", "Aerobic System"],desc:"Maintain a steady, conversational effort for the full 40 minutes. You should be able to speak in full sentences comfortably \u2014 if you can't, you're working too hard. Nasal breathing only is a useful self-check. This builds your aerobic base which underpins everything else.",yt:"zone+2+cardio+training+what+is+it"},
+    ]},
+    {name:"FULL BODY MOBILITY \u2014 20 min",exs:[
+      {id:"t-m1",name:"Cat-Cow",p:"x 10",tip:"Inhale on cow, exhale on cat. Slow.",pattern:"mobility",muscles:["Spine", "Core", "Thoracic Mobility"],desc:"On hands and knees, inhale as you drop your belly and lift your head (cow), then exhale as you round your spine toward the ceiling (cat). Move slowly with your breath. This mobilises every segment of your spine."},
+      {id:"t-m2",name:"Thread the Needle",p:"x 10 ea.",tip:"Thoracic rotation; key for posture.",pattern:"mobility",muscles:["Thoracic Spine", "Rotator Cuff", "Lats"],desc:"On hands and knees, reach one arm under your body as far as you can, letting your shoulder and ear drop to the floor. Hold briefly, then return and reach overhead. Keep hips level. This mobilises the thoracic spine, which tends to stiffen in women who sit at desks."},
+      {id:"t-m3",name:"90/90 Hip Stretch",p:"2 min ea.",tip:"Works internal and external hip rotation.",pattern:"mobility",muscles:["Hip Rotators", "Piriformis", "Glute Med"],desc:"Sit on the floor with both knees bent at 90\u00b0, one in front and one to the side. Sit tall and hold. Rotate to face the front shin, then switch and face the back shin. This is one of the most comprehensive hip mobility positions available.",yt:"90+90+hip+stretch+tutorial"},
+      {id:"t-m4",name:"World's Greatest Stretch",p:"x 5 ea.",tip:"Full body in one movement.",pattern:"mobility",muscles:["Hip Flexors", "Thoracic Spine", "Hamstrings", "Shoulders"],desc:"From a lunge position, place the same-side hand inside your front foot. Rotate your top arm toward the ceiling, following your hand with your eyes. Return, then reach that arm under your body. One rep covers hip flexors, thoracic spine, and hamstrings simultaneously.",yt:"worlds+greatest+stretch+tutorial"},
+      {id:"t-m5",name:"Couch Stretch",p:"2 min ea.",tip:"Targets hip flexors and quads \u2014 especially important for desk workers.",pattern:"mobility",muscles:["Hip Flexors", "Rectus Femoris", "Knee"],desc:"Kneel with one shin vertical against a wall or bench, other foot forward in a lunge. Tuck your pelvis and squeeze your rear glute. This stretches the hip flexor and rectus femoris of the rear leg \u2014 often the tightest area for people who sit.",yt:"couch+stretch+hip+flexor+tutorial"},
+      {id:"t-m6",name:"Doorway Chest Stretch",p:"2 min",tip:"Critical counterbalance to pushing movements.",pattern:"mobility",muscles:["Pectorals", "Anterior Deltoid", "Bicep"],desc:"Place both forearms on a door frame at shoulder height (90\u00b0 elbow bend). Step through until you feel a stretch across your chest and front of shoulders. Hold. This counteracts the forward rounding caused by pushing exercises and desk posture."},
+      {id:"t-m7",name:"Seated Thoracic Rotation",p:"x 10 ea.",tip:"Rotate from mid-back, not lower back.",pattern:"mobility",muscles:["Thoracic Spine", "Obliques"],desc:"Sit cross-legged or on a chair. Cross your arms over your chest. Rotate slowly to one side, focusing the movement through your mid-back rather than your lower back. The lower back should stay relatively still. This is excellent for posture and shoulder health."},
+      {id:"t-m8",name:"Child's Pose",p:"2 min",tip:"Full spine decompression.",pattern:"mobility",muscles:["Spine", "Lats", "Hips"],desc:"Kneel and sit back toward your heels, reaching your arms forward on the floor. Relax completely. Let gravity do the work. Arms extended targets lats; arms by sides targets spine decompression. One of the best recovery positions available."},
+    ]},
+  ]},
+  {key:"wednesday",short:"WED",label:"Wednesday",sub:"Upper Body Strength",sections:[
+    {name:"WARM-UP & MOBILITY \u2014 10 min",exs:[
+      {id:"w-w1",name:"Arm Circles",p:"x 10 ea.",tip:"Small to large; forward and backward.",pattern:"mobility",muscles:["Shoulders", "Rotator Cuff"],desc:"Stand tall and rotate both arms in large circles, forward for 10 reps then backward for 10. Start small and progressively increase the range. This warms up the shoulder joint and activates the rotator cuff before pressing."},
+      {id:"w-w2",name:"Band Pull-Aparts",p:"x 15",tip:"Pinch shoulder blades at end range.",track:"sr",pattern:"pull_h",muscles:["Posterior Deltoid", "Rhomboids", "Rotator Cuff"],desc:"Hold a resistance band with both hands at shoulder height. Pull the band apart until your arms are fully extended to each side, pinching your shoulder blades together at the end. Slow and deliberate \u2014 this activates the muscles that stabilise your shoulder during pressing.",yt:"band+pull+apart+form+benefits"},
+      {id:"w-w3",name:"Wall Slides",p:"x 10",tip:"Back flat to wall; opens thoracic spine.",pattern:"push_v",muscles:["Thoracic Spine", "Serratus", "Lower Traps"],desc:"Stand with your back and arms flat against a wall, elbows at 90\u00b0. Slowly slide your arms overhead while keeping everything in contact with the wall. This teaches proper shoulder mechanics and identifies thoracic mobility restrictions."},
+      {id:"w-w4",name:"PVC Pass-Throughs",p:"x 10",tip:"Wide grip; overhead mobility warm-up.",pattern:"push_v",muscles:["Shoulders", "Thoracic Spine", "Lats"],desc:"Hold a PVC pipe or broomstick with a very wide overhand grip. With straight arms, bring the pipe from in front of your body up and over your head to behind your back. Gradually narrow your grip as mobility allows."},
+      {id:"w-w5",name:"TRX or Band Row (light)",p:"x 15",tip:"Activate posterior chain before pressing.",track:"sr",pattern:"pull_h",muscles:["Rhomboids", "Rear Delts", "Biceps"],desc:"Set up a light TRX or band row. Pull your body (or the band) toward you while squeezing your shoulder blades together. This activates the posterior shoulder and upper back before pressing movements \u2014 reducing injury risk significantly."},
+    ]},
+    {name:"COMPOUND STRENGTH \u2014 PUSH",exs:[
+      {id:"w-p1",name:"Overhead Press (barbell or DB)",p:"4 \u00d7 5",tip:"Strict \u2014 no leg drive. Core braced; glutes squeezed.",track:"wsr",pattern:"push_v",muscles:["Deltoids", "Triceps", "Core", "Upper Traps"],desc:"Stand with the bar at shoulder height. Brace your core and squeeze your glutes. Press the bar straight up and slightly back until your arms lock out overhead and the bar is stacked above your ears. Lower with control. This is the most important push movement for shoulder health and spinal bone density.",yt:"barbell+overhead+press+form+tutorial"},
+      {id:"w-p2",name:"Bench Press (flat or incline)",p:"3 \u00d7 8",tip:"Full range of motion; bar touches chest.",track:"wsr",pattern:"push_h",muscles:["Pectorals", "Anterior Deltoid", "Triceps"],desc:"Lie on the bench with feet flat on the floor. Lower the bar to your lower chest (flat bench) or mid-chest (incline) in a slow arc. Press back up, driving your feet into the floor. Retract your shoulder blades into the bench throughout.",yt:"bench+press+form+tutorial"},
+      {id:"w-p3",name:"Push-Up",p:"3 \u00d7 max reps",tip:"Bodyweight to failure. Modify on knees if needed.",track:"sr",pattern:"push_h",muscles:["Pectorals", "Triceps", "Core", "Serratus"],desc:"Start in a plank with hands slightly wider than shoulders. Lower your chest to the floor keeping elbows at about 45\u00b0 to your body. Push back to start. If you cannot maintain a plank body position, perform on your knees \u2014 that is better than poor form.",yt:"push+up+perfect+form+tutorial"},
+    ]},
+    {name:"COMPOUND STRENGTH \u2014 PULL",exs:[
+      {id:"w-r1",name:"Pull-Up or Assisted Pull-Up",p:"4 \u00d7 5\u20138",tip:"Full hang to chin over bar. Use band assistance if needed.",track:"sr",pattern:"pull_v",muscles:["Lats", "Biceps", "Rhomboids", "Core"],desc:"Hang from the bar with an overhand grip, arms fully extended. Engage your lats by pulling your shoulder blades down before bending your elbows. Pull until your chin clears the bar. Lower with full control \u2014 the lowering phase builds as much strength as the pulling phase. The single best upper body movement for women.",yt:"how+to+do+pull+ups+for+beginners"},
+      {id:"w-r2",name:"Bent-Over Barbell Row",p:"3 \u00d7 8",tip:"Hinge to ~45\u00b0; pull to lower ribs; squeeze shoulder blades.",track:"wsr",pattern:"pull_h",muscles:["Lats", "Rhomboids", "Biceps", "Erectors"],desc:"Hinge at the hips to about 45\u00b0 and hold the bar hanging at arm's length. Pull the bar to your lower ribs, driving your elbows past your torso. Squeeze your shoulder blades together at the top. Lower slowly. Keep your back flat \u2014 do not round.",yt:"bent+over+barbell+row+form+tutorial"},
+      {id:"w-r3",name:"Single-Arm DB Row",p:"3 \u00d7 10 ea.",tip:"Knee and hand on bench; full range; elbow drives up past torso.",track:"wsr",pattern:"pull_h",muscles:["Lats", "Rhomboids", "Rear Deltoid", "Biceps"],desc:"Place one knee and same-side hand on a bench, other foot flat on the floor. Row the dumbbell toward your hip, driving your elbow up past your torso. At the top your elbow should be above the level of your back. Lower the weight fully each rep.",yt:"single+arm+dumbbell+row+proper+form"},
+    ]},
+    {name:"CORE + CARRIES",exs:[
+      {id:"w-c1",name:"Pallof Press",p:"3 \u00d7 10 ea.",tip:"Anti-rotation. Cable at chest height.",track:"sr",pattern:"core",muscles:["Obliques", "Deep Core", "Glutes"],desc:"Set a cable at chest height and stand sideways to the machine. Hold the handle at your chest with both hands. Press straight out in front of you and hold for 2 seconds, resisting the rotational pull. The challenge is staying still \u2014 your core is working to prevent you from rotating.",yt:"pallof+press+form+tutorial"},
+      {id:"w-c2",name:"Farmer Carry",p:"3 \u00d7 40m",tip:"Two heavy DBs. Shoulders packed; walk tall.",track:"wsr",pattern:"carry",muscles:["Core", "Grip", "Traps", "Glutes"],desc:"Pick up two heavy dumbbells and walk for 40 metres. Stand tall, pack your shoulder blades down and back, and brace your core. Do not let the weight pull you sideways or forward. One of the most functional strength movements available \u2014 it trains everything simultaneously.",yt:"farmer+carry+form+tutorial"},
+      {id:"w-c3",name:"Deadbug",p:"3 \u00d7 10 ea.",tip:"Press lower back into floor throughout.",track:"sr",pattern:"core",muscles:["Deep Core", "Hip Flexors"],desc:"Lie on your back with arms pointing to the ceiling and knees at 90\u00b0. Press your lower back into the floor and keep it there throughout. Slowly lower opposite arm and leg toward the floor without letting your lower back lift. Return and repeat on the other side."},
+    ]},
+    {name:"COOL-DOWN STRETCH \u2014 10 min",exs:[
+      {id:"w-d1",name:"Lat Stretch (overhead reach)",p:"60 sec ea.",tip:"Hold rig or door frame; lean away.",pattern:"mobility",muscles:["Lats", "Thoracic Spine", "Shoulder"],desc:"Hold a squat rig or door frame with one hand at arm height. Step away until you feel a stretch down the side of your back and into your lat. Sit your hips back and slightly away from the held hand. Essential after pulling movements."},
+      {id:"w-d2",name:"Cross-Body Shoulder Stretch",p:"60 sec ea.",tip:"Pull arm across chest; feel posterior deltoid.",pattern:"mobility",muscles:["Posterior Deltoid", "Rotator Cuff", "Rhomboids"],desc:"Bring one arm across your chest and use the other hand to gently pull it closer to your body. Feel the stretch in the back of your shoulder. Keep your shoulders relaxed and down. Essential for shoulder recovery after pressing and pulling."},
+      {id:"w-d3",name:"Chest Stretch (doorway)",p:"90 sec",tip:"Arms at 90\u00b0 in doorway; step through gently.",pattern:"mobility",muscles:["Pectorals", "Anterior Deltoid", "Bicep Tendon"],desc:"Place both forearms on a doorframe at shoulder height with elbows at 90\u00b0. Step one foot through and gently lean forward until you feel a stretch across your chest. Hold comfortably \u2014 do not force. Critical after any chest or pressing session."},
+      {id:"w-d4",name:"Tricep Overhead Stretch",p:"60 sec ea.",tip:"Elbow by ear; hand down spine.",pattern:"mobility",muscles:["Triceps", "Shoulder Flexion"],desc:"Reach one arm straight overhead then bend the elbow, letting your hand drop behind your head. Use your other hand to gently press the elbow further back and down. Feel the stretch in the back of your upper arm."},
+    ]},
+  ]},
+  {key:"thursday",short:"THU",label:"Thursday",sub:"VO2 Max + Agility",sections:[
+    {name:"WARM-UP",exs:[
+      {id:"th-v1",name:"Warm-Up (Zone 2)",p:"10 min",tip:"Easy bike, row, or jog. Build heart rate gradually. Do not skip.",pattern:"cardio",muscles:["Heart", "Lungs"],desc:"Spend 10 minutes at a very easy pace on any cardio machine. Your heart rate should rise gradually. Do not start the VO2 intervals from cold \u2014 this warm-up is physiologically essential, not optional."},
+    ]},
+    {name:"COOL-DOWN",exs:[
+      {id:"th-v9",name:"Cool-Down",p:"5 min easy",tip:"Let heart rate return toward resting before stopping.",pattern:"cardio",muscles:["Heart", "Nervous System"],desc:"Drop to a gentle walking or very light pedalling pace for at least 5 minutes. Stopping abruptly after high-intensity work causes blood to pool and can cause dizziness. Let your heart rate return toward normal before finishing."},
+    ]},
+    {name:"AGILITY + FOOTSPEED",exs:[
+      {id:"th-a1",name:"Lateral Shuffle",p:"3 \u00d7 10m ea.",tip:"Stay low; quick feet; do not cross legs.",track:"sr",pattern:"jump",muscles:["Glute Med", "Quads", "Coordination"],desc:"Start in an athletic stance with knees soft and hips low. Step-push laterally for 10 metres without crossing your feet \u2014 maintain constant tension in the legs. Stay low throughout. This trains lateral stabilisers and footspeed simultaneously."},
+      {id:"th-a2",name:"High Knees",p:"3 \u00d7 20m",tip:"Drive knees to hip height; pump arms.",track:"sr",pattern:"jump",muscles:["Hip Flexors", "Calves", "Coordination"],desc:"Run forward driving each knee to hip height with every step. Pump your arms in opposition to your legs. Stay on the balls of your feet. High knees train running mechanics, hip flexor power, and cardiovascular conditioning simultaneously."},
+      {id:"th-a3",name:"Agility Ladder",p:"3 \u00d7 1 length",tip:"Any pattern. Precision over speed initially.",track:"sr",pattern:"jump",muscles:["Coordination", "Calves", "Quads", "Brain"],desc:"Move through the agility ladder using any pattern (in-in-out-out, Icky shuffle, lateral). Focus on precise foot placement before worrying about speed. Agility training improves neuromuscular coordination \u2014 the communication between your brain and your muscles \u2014 which declines with age.",yt:"agility+ladder+drills+for+beginners"},
+      {id:"th-a4",name:"Power Skip",p:"3 \u00d7 20m",tip:"Drive knee up and opposite arm; maximum height per skip.",track:"sr",pattern:"jump",muscles:["Glutes", "Hip Flexors", "Calves"],desc:"Skip forward, but with maximum height on each bound. Drive your knee up aggressively and swing the opposite arm up. The goal is height per skip, not speed. This develops explosive power and single-leg balance simultaneously."},
+      {id:"th-a5",name:"Broad Jump",p:"3 \u00d7 5",tip:"Two-foot takeoff and landing; stick landing for 2 sec.",track:"sr",pattern:"jump",muscles:["Quads", "Glutes", "Calves", "Hamstrings"],desc:"Stand with feet hip-width. Swing your arms back, bend your knees, and explosively jump forward landing on both feet simultaneously. Stick the landing \u2014 absorb it with bent knees and hold for 2 seconds. The landing stimulus is as important as the jump for bone density and power development.",yt:"broad+jump+form+tutorial"},
+    ]},
+    {name:"STRETCH",exs:[
+            {id:"th-s1",name:"Calf Stretch (on step)",p:"90 sec ea.",tip:"Stand on edge of a step, heel hanging off. Lower heel below step level. Essential after jump rope and agility work.",desc:"Stand on the edge of a step with one heel hanging off. Lower that heel below step level until you feel a deep calf stretch. Keep a slight bend in the knee for the second 45 seconds to hit the soleus. Calves take significant load during agility and jumping — this prevents tightening."},
+      {id:"th-s2",name:"Standing Hamstring Stretch",p:"90 sec ea.",tip:"Foot on bench; hinge forward from hips with a flat back.",desc:"Place one foot on a bench or step at hip height. Keeping your back flat, hinge forward from your hips until you feel the hamstring stretch. Do not round your back — the stretch should come from the hinge, not from curling forward. Breathe slowly and let the muscle release with each exhale."},
+      {id:"th-s3",name:"Hip Flexor Stretch (kneeling)",p:"90 sec ea.",tip:"Lunge position; tuck pelvis under; squeeze rear glute.",desc:"Kneel on one knee in a lunge position. Tuck your pelvis strongly under and squeeze the glute of your rear leg. You should feel a deep stretch in the front of the hip of the rear leg. Hip flexors work hard during high knees and power skips — releasing them here prevents lower back tightening overnight."},
+      {id:"th-s4",name:"Glute Stretch (figure-4)",p:"90 sec ea.",tip:"Lying on back; cross ankle over knee; pull thigh toward chest.",desc:"Lie on your back with knees bent. Cross one ankle over the opposite knee, creating a figure-4 shape. Pull the uncrossed thigh toward your chest until you feel a deep stretch in the crossed glute. The deep glute muscles work hard during lateral shuffles and broad jumps — this releases the tension accumulated there."},
+      {id:"th-s5",name:"Pigeon Pose",p:"90 sec ea.",tip:"Front shin roughly parallel to hips; fold forward to deepen.",desc:"From a plank position, bring one knee forward toward your wrist and extend the other leg back. Lower your hips toward the floor. Walk your hands forward and fold your torso over your front shin. This accesses the deep external hip rotators more completely than the figure-4 stretch — go to whichever feels more effective."},
+      {id:"th-s6",name:"Child's Pose",p:"2 min",tip:"Arms extended overhead; let gravity decompress the spine fully.",desc:"Kneel and sit back toward your heels, reaching your arms forward on the floor as far as possible. Relax your entire body — let your forehead rest on the floor and breathe slowly. This decompresses the spine after the demands of VO2 max intervals and agility work, and is an excellent nervous system reset before you finish."},
+    ]},
+  ]},
+  {key:"friday",short:"FRI",label:"Friday",sub:"Full Body + Zone 2 Finish",sections:[
+    {name:"WARM-UP & MOBILITY \u2014 10 min",exs:[
+      {id:"f-w1",name:"Hip Hinge Practice (no weight)",p:"x 10",tip:"Groove the deadlift pattern before loading.",pattern:"hinge",muscles:["Hamstrings", "Glutes", "Erectors"],desc:"Stand with feet hip-width and place a dowel or broomstick along your spine. Push your hips back while maintaining three contact points: the back of your head, between your shoulder blades, and your tailbone. This grooves the deadlift pattern safely before adding load."},
+      {id:"f-w2",name:"Lateral Lunge",p:"x 10 ea.",tip:"Load into each hip; pause at bottom.",pattern:"lunge",muscles:["Adductors", "Glutes", "Quads"],desc:"Stand with feet together. Step one foot wide to the side and push your hips back into that leg, keeping the other leg straight. Pause at the bottom then push through the bent leg to return. This opens the inner thigh and warms up the frontal plane \u2014 often neglected."},
+      {id:"f-w3",name:"Shoulder Rolls + Arm Swings",p:"30 sec",tip:"Loosen up for pushing and pulling.",pattern:"mobility",muscles:["Shoulders", "Thoracic Spine"],desc:"Roll your shoulders in large circles both forward and backward, then swing both arms across your body and out wide alternately. This loosens the shoulder capsule and activates the upper back before the pressing and rowing movements in Friday's session."},
+      {id:"f-w4",name:"Cat-Cow",p:"x 10",tip:"Spine warm-up before deadlifting.",pattern:"mobility",muscles:["Spine", "Core"],desc:"On hands and knees, inhale as you arch your back and lift your head (cow), then exhale as you round your spine to the ceiling (cat). Move slowly with your breath. Prioritise this before deadlifting \u2014 it mobilises every spinal segment before you load the spine."},
+    ]},
+    {name:"COMPOUND STRENGTH",exs:[
+      {id:"f-s1",name:"Conventional Deadlift",p:"4 \u00d7 5",tip:"Heaviest lift of the week. Brace hard; drive floor away; lock hips out at top. Rest 2\u20133 min.",track:"wsr",pattern:"hinge",muscles:["Glutes", "Hamstrings", "Erectors", "Quads", "Core", "Grip"],desc:"Stand over the bar with mid-foot under the bar. Hinge down and grip the bar. Take a massive breath, brace your entire core, and think \"push the floor away\" rather than \"lift the bar.\" Lock your hips out at the top \u2014 do not hyperextend. This is the single greatest exercise for total body strength and bone density in women.",yt:"conventional+deadlift+form+tutorial+women"},
+      {id:"f-s2",name:"Goblet Squat",p:"3 \u00d7 10",tip:"Pause 2 sec at bottom. Focus on depth and posture.",track:"wsr",pattern:"squat",muscles:["Quads", "Glutes", "Core", "Upper Back"],desc:"Hold a dumbbell or kettlebell vertically at your chest. Squat down keeping your chest tall and elbows inside your knees. Pause for 2 seconds at the bottom, then drive through your heels to stand. The goblet position teaches you to keep your torso upright and is excellent for squat mechanics.",yt:"goblet+squat+form+tutorial"},
+      {id:"f-s3",name:"DB or Cable Shoulder Press",p:"3 \u00d7 10",tip:"Full range \u2014 lock out overhead.",track:"wsr",pattern:"push_v",muscles:["Deltoids", "Triceps", "Upper Traps"],desc:"Hold dumbbells at shoulder height. Press straight up until arms are fully extended overhead and your biceps are by your ears. Lower with control. Seated reduces lower back demand; standing requires more core activation. Choose based on how your back feels after the deadlifts.",yt:"dumbbell+shoulder+press+form+tutorial"},
+      {id:"f-s4",name:"Seated Cable Row or DB Row",p:"3 \u00d7 10",tip:"Pull elbows past torso; pause at end range.",track:"wsr",pattern:"pull_h",muscles:["Lats", "Rhomboids", "Biceps", "Rear Delts"],desc:"Sit at a cable machine with feet on the foot pads and knees slightly bent. Pull the handle to your lower ribs, driving your elbows past your body. Hold for 1 second at the end range, squeezing your shoulder blades together. Return the weight with full control.",yt:"seated+cable+row+proper+form"},
+      {id:"f-s5",name:"Suitcase Carry",p:"3 \u00d7 40m ea.",tip:"One heavy DB only. Single-sided load challenges lateral core. Alternate sides.",track:"wsr",pattern:"carry",muscles:["Obliques", "Lateral Core", "Grip", "Glute Med"],desc:"Pick up one heavy dumbbell in one hand and walk for 40 metres standing perfectly upright. Do not let the weight pull you sideways \u2014 resist it. The effort to stay upright is the exercise. The single-sided load trains the lateral core and challenges balance in a way that bilateral carries cannot.",yt:"suitcase+carry+form+benefits"},
+    ]},
+    {name:"ZONE 2 COOL-DOWN \u2014 20\u201325 min",exs:[
+      {id:"f-c1",name:"Bike / Rower / Treadmill Walk",p:"20\u201325 min",tip:"Conversational pace immediately after lifting. Active recovery + aerobic training in one.",pattern:"cardio",muscles:["Heart", "Aerobic System", "Active Recovery"],desc:"Step straight onto a cardio machine after your last strength exercise. Keep the pace fully conversational \u2014 your muscles are fatigued so your heart rate will be elevated even at a low effort. This simultaneously achieves active recovery and Zone 2 training."},
+    ]},
+    {name:"COOL-DOWN STRETCH \u2014 10 min",exs:[
+      {id:"f-d1",name:"Standing Hamstring Stretch",p:"90 sec ea.",tip:"Foot on bench; hinge forward gently.",pattern:"mobility",muscles:["Hamstrings", "Sciatic Nerve"],desc:"Place one foot on a bench or step at hip height. Keeping your back flat, hinge forward from your hips until you feel a hamstring stretch. Do not round your back. Breathe slowly and allow the muscle to release with each exhale. Essential after heavy deadlifts."},
+      {id:"f-d2",name:"Glute Stretch (figure-4)",p:"90 sec ea.",tip:"Lying on back; cross ankle over knee; pull.",pattern:"mobility",muscles:["Glutes", "Piriformis", "Hip Rotators"],desc:"Lie on your back with knees bent. Cross one ankle over the opposite knee, creating a figure-4 shape. Pull the uncrossed thigh toward your chest until you feel a deep stretch in the crossed glute. This releases the deep glute muscles which work hard during deadlifts and squats."},
+      {id:"f-d3",name:"Thoracic Rotation",p:"x 10 ea.",tip:"Seated or kneeling; rotate mid-back.",pattern:"mobility",muscles:["Thoracic Spine", "Obliques"],desc:"Sit cross-legged or in a chair. Cross your arms over your chest and rotate slowly to each side, focusing on moving through your mid-back. Your lower back should stay relatively still. This counteracts the spinal compression of heavy deadlifts."},
+      {id:"f-d4",name:"Deep Hip Flexor Stretch",p:"90 sec ea.",tip:"Priority after heavy deadlifts.",pattern:"mobility",muscles:["Psoas", "Hip Flexors", "Lumbar Spine"],desc:"Kneel on one knee in a deep lunge. Tuck your pelvis strongly under (posteriorly tilt your pelvis) and squeeze the glute of your rear leg. You should feel a very deep stretch in the front of the hip of your rear leg. The psoas attaches to the lumbar spine \u2014 releasing it after deadlifts protects your back."},
+    ]},
+  ]},
+];
+
+
+let tab='workout', dayIdx=todayIdx(), openProgId=null;
+let timerInterval=null, timerSecs=0;
+
+function todayIdx(){const d=new Date().getDay();if(d===0||d===6)return 0;return d-1}
+function getKey(k){return'draft-'+k}
+function getLog(k){try{return JSON.parse(localStorage.getItem(getKey(k))||'{}')}catch{return{}}}
+function setLog(k,l){localStorage.setItem(getKey(k),JSON.stringify(l))}
+function getHistory(){try{return JSON.parse(localStorage.getItem('workout-history')||'[]')}catch{return[]}}
+function setHistory(h){localStorage.setItem('workout-history',JSON.stringify(h))}
+function findEx(id){for(const d of DAYS)for(const s of d.sections)for(const e of s.exs)if(e.id===id)return e;return null}
+function fmtDate(str){try{return new Date(str+'T12:00:00').toLocaleDateString('en-NZ',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return str}}
+function totals(day){
+  const log=getLog(day.key);let total=0,done=0;
+  for(const s of day.sections)for(const e of s.exs){total++;if(log[e.id]?.completed)done++}
+  return{total,done,pct:total?Math.round(done/total*100):0}
+}
+function getPR(exId){
+  let max=0;
+  for(const s of getHistory()){const w=parseFloat(s.log?.[exId]?.weight);if(w&&w>max)max=w}
+  return max||null
+}
+
+// ── Rest timer ────────────────────────────────────────────────────────────────
+function startTimer(secs){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null}
+  timerSecs=secs;
+  renderTimerDisplay();
+  document.getElementById('timer').classList.add('show');
+  document.getElementById('timer').classList.remove('urgent');
+  timerInterval=setInterval(()=>{
+    timerSecs--;
+    renderTimerDisplay();
+    if(timerSecs<=30)document.getElementById('timer').classList.add('urgent');
+    if(timerSecs<=0){
+      clearInterval(timerInterval);timerInterval=null;
+      if(navigator.vibrate)navigator.vibrate([200,100,200,100,200]);
+      setTimeout(()=>{document.getElementById('timer').classList.remove('show')},1200);
+    }
+  },1000)
+}
+function renderTimerDisplay(){
+  const m=Math.floor(timerSecs/60),s=timerSecs%60;
+  const el=document.getElementById('timer-display');
+  if(el)el.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+}
+function dismissTimer(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null}
+  document.getElementById('timer').classList.remove('show');
+}
+
+// ── Render header ─────────────────────────────────────────────────────────────
+function renderHdr(){
+  const hdr=document.getElementById('hdr');
+  const actualToday=todayIdx();
+  if(tab==='workout'){
+    const day=DAYS[dayIdx];const{done,total,pct}=totals(day);
+    const tabs=DAYS.map((d,i)=>{
+      let cls='day-tab';
+      if(i===dayIdx)cls+=' on';
+      else if(i===actualToday)cls+=' today';
+      return`<button class="${cls}" onclick="switchDay(${i})">${d.short}</button>`;
+    }).join('');
+    hdr.innerHTML=`
+      <div class="hdr-top">
+        <div><div class="hdr-title">${day.label}</div><div class="hdr-sub">${day.sub}</div></div>
+        <div class="hdr-right"><div class="hdr-pct">${pct}%</div><div class="hdr-done">${done} of ${total}</div></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="day-tabs">${tabs}</div>`;
+  } else if(tab==='history'){
+    const h=getHistory();
+    hdr.innerHTML=`<div class="plain-hdr"><h1>History</h1><p>${h.length} sessions logged</p></div>`;
+  } else {
+    hdr.innerHTML=`<div class="plain-hdr"><h1>Progress</h1><p>Tap any lift to see your weight history</p></div>`;
+  }
+}
+
+// ── Exercise card HTML ────────────────────────────────────────────────────────
+function exHtml(ex, log){
+  const v=log[ex.id]||{};
+  const done=v.completed?'done':'';
+  const checked=v.completed?'checked':'';
+  const track=ex.track||'n';
+  const eid=ex.id;
+
+  // Weight / sets / reps inputs
+  let inputs='';
+  if(track==='wsr'){
+    const pr=getPR(eid);
+    const prLabel=pr?`<span class="inp-lbl-sub">· best ${pr}kg</span>`:'';
+    inputs=`<div class="inputs-row">
+      <div class="inp-g">
+        <label class="inp-lbl">WEIGHT kg ${prLabel}</label>
+        <input class="inp" type="number" inputmode="decimal" placeholder="—" value="${v.weight||''}"
+          oninput="save('${eid}','weight',this.value)" id="wi-${eid}">
+      </div>
+      <div class="inp-g">
+        <label class="inp-lbl">SETS</label>
+        <input class="inp" type="number" inputmode="numeric" placeholder="—" value="${v.sets||''}"
+          oninput="save('${eid}','sets',this.value)">
+      </div>
+      <div class="inp-g">
+        <label class="inp-lbl">REPS</label>
+        <input class="inp" type="number" inputmode="numeric" placeholder="—" value="${v.reps||''}"
+          oninput="save('${eid}','reps',this.value)">
+      </div>
+    </div>`;
+  } else if(track==='sr'){
+    inputs=`<div class="inputs-row">
+      <div class="inp-g"><label class="inp-lbl">SETS</label><input class="inp" type="number" inputmode="numeric" placeholder="—" value="${v.sets||''}" oninput="save('${eid}','sets',this.value)"></div>
+      <div class="inp-g"><label class="inp-lbl">REPS</label><input class="inp" type="number" inputmode="numeric" placeholder="—" value="${v.reps||''}" oninput="save('${eid}','reps',this.value)"></div>
+    </div>`;
+  }
+
+  // Notes
+  const notesVal=(v.notes||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const notesEl=`<div class="notes-wrap">
+    <label class="notes-lbl">Notes</label>
+    <textarea class="inp-notes" rows="1" placeholder="How did it feel? Any adjustments…"
+      oninput="save('${eid}','notes',this.value);autoGrow(this)">${notesVal}</textarea>
+  </div>`;
+
+
+  // Detail panel (always in DOM, shown/hidden via CSS)
+  const muscles=(ex.muscles||[]).map(m=>`<span class="muscle-tag">${m}</span>`).join('');
+  const ytBtn=ex.yt?`<a class="yt-btn" href="https://www.youtube.com/results?search_query=${ex.yt}" target="_blank">▶&nbsp; Watch Tutorial on YouTube</a>`:'';
+  const desc=ex.desc?`<p class="detail-desc">${ex.desc}</p>`:'';
+  const detailPanel=`<div class="detail-panel" id="dp-${eid}">
+    <div class="detail-inner">
+      ${desc}
+      ${muscles?`<div class="muscles">${muscles}</div>`:''}
+      ${ytBtn}
+    </div>
+  </div>`;
+
+  return `<div class="ex ${done}" id="ex-${eid}">
+    <div class="ex-top">
+      <label class="chk-wrap">
+        <input type="checkbox" ${checked} onchange="toggle('${eid}',this.checked)">
+        <div class="chk"><span class="chk-ok">✓</span></div>
+      </label>
+      <div class="ex-head">
+        <div class="ex-name-row">
+          <div class="ex-name">${ex.name}</div>
+          <div style="display:flex;gap:6px;align-items:flex-start">
+            <button class="info-btn" id="ib-${eid}" onclick="toggleInfo('${eid}')">ℹ How to</button>
+          </div>
+        </div>
+        <div class="ex-p">${ex.p}</div>
+      </div>
+    </div>
+    ${inputs}
+    ${notesEl}
+    ${detailPanel}
+  </div>`;
+}
+
+// ── Toggle info (no re-render — just CSS) ─────────────────────────────────────
+function toggleInfo(id){
+  const panel=document.getElementById('dp-'+id);
+  const btn=document.getElementById('ib-'+id);
+  if(!panel)return;
+  const isOpen=panel.classList.contains('open');
+  panel.classList.toggle('open',!isOpen);
+  if(btn){btn.classList.toggle('open',!isOpen);btn.textContent=isOpen?'ℹ How to':'✕ Close'}
+}
+
+// ── Render workout ────────────────────────────────────────────────────────────
+function renderWorkout(){
+  const day=DAYS[dayIdx];const log=getLog(day.key);
+  let html='';
+  for(let i=0;i<day.sections.length;i++){
+    const sec=day.sections[i];
+    html+=`<div class="sec-label">${sec.name}</div>`;
+    for(const ex of sec.exs)html+=exHtml(ex,log);
+    if(day.key==='thursday'&&i===0)html+=vo2Html();
+  }
+  html+=`<button class="save-btn go" id="save-btn" onclick="saveSession()">SAVE SESSION</button>`;
+  document.getElementById('content').innerHTML=html;
+  // Auto-size any pre-filled textareas
+  document.querySelectorAll('.inp-notes').forEach(t=>{if(t.value)autoGrow(t)});
+}
+
+// ── Render history ────────────────────────────────────────────────────────────
+function renderHistory(){
+  const h=getHistory();
+  if(!h.length){
+    document.getElementById('content').innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>No sessions yet.</p><small>Save your first workout to see it here.</small></div>`;
+    return;
+  }
+  let html='';
+  for(const s of h){
+    const logged=Object.entries(s.log||{}).filter(([,v])=>v?.completed||v?.weight||v?.notes);
+    const dc=Object.values(s.log||{}).filter(v=>v?.completed).length;
+    let rows='';
+    for(const [id,v] of logged){
+      const ex=findEx(id);if(!ex)continue;
+      const vals=[v.weight&&`${v.weight}kg`,v.sets&&v.reps?`${v.sets}×${v.reps}`:null].filter(Boolean).join(' · ');
+      rows+=`<div class="hist-ex">
+        <div class="hist-ex-row">
+          <div class="hist-ex-name${v.completed?' done':''}">${ex.name}</div>
+          <div class="hist-ex-vals">${vals}</div>
+        </div>
+        ${v.notes?`<div class="hist-ex-notes">${v.notes}</div>`:''}
+      </div>`;
+    }
+    html+=`<div class="hist-card">
+      <div class="hist-top">
+        <div>
+          <div class="hist-day">${s.dayLabel}</div>
+          <div class="hist-sub">${s.daySubtitle||''}</div>
+          <div class="hist-date">${fmtDate(s.date)}</div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px">
+          <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:var(--accent)">${dc}</div><div style="font-size:10px;color:var(--text2)">completed</div></div>
+          <button class="del-btn" onclick="deleteSession('${s.id}')">🗑</button>
+        </div>
+      </div>
+      ${rows}
+    </div>`;
+  }
+  document.getElementById('content').innerHTML=html;
+}
+
+// ── Render progress ───────────────────────────────────────────────────────────
+function renderProgress(){
+  const h=getHistory();let html='';
+  for(const day of DAYS){
+    const wExs=day.sections.flatMap(s=>s.exs.filter(e=>e.track==='wsr'));
+    if(!wExs.length)continue;
+    html+=`<div class="sec-label">${day.label} — ${day.sub}</div>`;
+    for(const ex of wExs){
+      const data=h.filter(s=>s.log?.[ex.id]?.weight)
+        .map(s=>({date:s.date,w:parseFloat(s.log[ex.id].weight),sets:s.log[ex.id].sets,reps:s.log[ex.id].reps}))
+        .reverse();
+      const latest=data.length?data[data.length-1].w:null;
+      const isOpen=openProgId===ex.id;
+      let rows='';
+      if(isOpen){
+        rows=data.length?data.map((d,i)=>{
+          const prev=i>0?data[i-1].w:null;
+          const diff=prev!==null?(d.w-prev).toFixed(1):null;
+          const diffHtml=diff!==null?`<span class="prog-diff ${parseFloat(diff)>0?'up':'dn'}">${parseFloat(diff)>0?'+':''}${diff}kg</span>`:'';
+          const srHtml=d.sets&&d.reps?`<span class="prog-sr">${d.sets}×${d.reps}</span>`:'';
+          return`<div class="prog-row-item"><span class="prog-date">${fmtDate(d.date)}</span><div class="prog-right">${diffHtml}<span class="prog-kg">${d.w}kg</span>${srHtml}</div></div>`;
+        }).join(''):'<div style="padding:12px 15px;font-size:13px;color:var(--text2)">No weight logged yet.</div>';
+      }
+      html+=`<div class="prog-ex">
+        <div class="prog-ex-hdr" onclick="toggleProg('${ex.id}')">
+          <div>
+            <div class="prog-ex-name">${ex.name}</div>
+            <div class="prog-ex-meta">${data.length} session${data.length!==1?'s':''} · ${day.short}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            ${latest?`<span class="prog-latest">${latest}kg</span>`:'<span style="font-size:13px;color:var(--text2)">—</span>'}
+            <span style="color:var(--text3);font-size:13px">${isOpen?'▲':'▼'}</span>
+          </div>
+        </div>
+        ${isOpen?`<div class="prog-rows">${rows}</div>`:''}
+      </div>`;
+    }
+  }
+  document.getElementById('content').innerHTML=html||`<div class="empty"><div class="empty-icon">📈</div><p>Log weighted exercises to see progress.</p></div>`;
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function save(id,field,val){
+  const log=getLog(DAYS[dayIdx].key);
+  if(!log[id])log[id]={};
+  log[id][field]=val;
+  setLog(DAYS[dayIdx].key,log);
+}
+
+function toggle(id,checked){
+  const day=DAYS[dayIdx];
+  const log=getLog(day.key);
+  if(!log[id])log[id]={};
+  log[id].completed=checked;
+  setLog(day.key,log);
+  const card=document.getElementById('ex-'+id);
+  if(card)card.classList.toggle('done',checked);
+  updateProgBar();
+}
+
+function updateProgBar(){
+  const day=DAYS[dayIdx];const{done,total,pct}=totals(day);
+  const f=document.querySelector('.prog-fill');if(f)f.style.width=pct+'%';
+  const p=document.querySelector('.hdr-pct');if(p)p.textContent=pct+'%';
+  const d=document.querySelector('.hdr-done');if(d)d.textContent=`${done} of ${total}`;
+}
+
+function autoGrow(el){
+  el.style.height='auto';
+  el.style.height=el.scrollHeight+'px';
+}
+
+function switchDay(i){if(vo2s&&vo2s.interval){clearInterval(vo2s.interval);vo2s.interval=null;vo2s.phase='idle'}dayIdx=i;renderHdr();renderWorkout()}
+
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('on',['workout','history','progress'][i]===t));
+  renderHdr();
+  if(t==='workout')renderWorkout();
+  else if(t==='history')renderHistory();
+  else renderProgress();
+}
+
+function toggleProg(id){openProgId=openProgId===id?null:id;renderProgress()}
+
+function saveSession(){
+  const day=DAYS[dayIdx];const log=getLog(day.key);
+  const h=[{id:Date.now()+'',date:new Date().toISOString().split('T')[0],dayKey:day.key,dayLabel:day.label,daySubtitle:day.sub,log},...getHistory()];
+  setHistory(h);
+  const btn=document.getElementById('save-btn');
+  if(btn){btn.textContent='✓ SAVED';btn.className='save-btn yes';setTimeout(()=>{btn.textContent='SAVE SESSION';btn.className='save-btn go'},2500)}
+}
+
+function deleteSession(id){
+  if(!confirm('Delete this session?'))return;
+  setHistory(getHistory().filter(s=>s.id!==id));
+  renderHistory();renderHdr();
+}
+
+// ── FAB picker ───────────────────────────────────────────────────────────────
+function togglePicker(){document.getElementById('fab-picker').classList.toggle('open')}
+function closePicker(){document.getElementById('fab-picker').classList.remove('open')}
+document.addEventListener('click',e=>{const w=document.getElementById('fab-wrap');if(w&&!w.contains(e.target))closePicker()});
+// ── VO2 Timer ─────────────────────────────────────────────────────────────────
+const vo2s={interval:null,phase:'idle',set:1,sets:4,secsLeft:0,totalSecs:0,intervalSecs:240,restSecs:180};
+const CIRC=2*Math.PI*80;
+function vo2Inputs(){const w=parseFloat(document.getElementById('vo2-w')?.value)||4;const r=parseFloat(document.getElementById('vo2-r')?.value)||3;const n=parseInt(document.getElementById('vo2-n')?.value)||4;return{intervalSecs:Math.round(w*60),restSecs:Math.round(r*60),sets:n}}
+function vo2StartStop(){
+  if(vo2s.interval){clearInterval(vo2s.interval);vo2s.interval=null;const sb=document.getElementById('vo2-sbtn');if(sb){sb.textContent='RESUME';sb.classList.add('paused')}return}
+  if(vo2s.phase==='idle'||vo2s.phase==='done'){const inp=vo2Inputs();Object.assign(vo2s,inp,{set:1,phase:'work',secsLeft:inp.intervalSecs,totalSecs:inp.intervalSecs});const d=document.getElementById('vo2-display');if(d){d.style.display='flex'};document.getElementById('vo2-stopbtn').style.display='';vo2RenderDots()}
+  const sb=document.getElementById('vo2-sbtn');if(sb){sb.textContent='PAUSE';sb.classList.remove('paused')}
+  vo2UpdateDisplay();vo2s.interval=setInterval(vo2Tick,1000);
+}
+function vo2Tick(){
+  vo2s.secsLeft--;
+  if(vo2s.secsLeft<=0){
+    if(navigator.vibrate)navigator.vibrate([200,80,200]);
+    if(vo2s.phase==='work'){if(vo2s.set>=vo2s.sets){vo2Done();return}vo2s.phase='rest';vo2s.secsLeft=vo2s.restSecs;vo2s.totalSecs=vo2s.restSecs}
+    else{vo2s.phase='work';vo2s.set++;vo2s.secsLeft=vo2s.intervalSecs;vo2s.totalSecs=vo2s.intervalSecs;vo2RenderDots()}
+  }
+  vo2UpdateDisplay();
+}
+function vo2Done(){clearInterval(vo2s.interval);vo2s.interval=null;vo2s.phase='done';if(navigator.vibrate)navigator.vibrate([400,100,400,100,400]);const ph=document.getElementById('vo2-phase');if(ph){ph.textContent='DONE';ph.style.color='var(--ok)'}const t=document.getElementById('vo2-time');if(t)t.textContent='0:00';const ring=document.getElementById('vo2-rfill');if(ring)ring.style.strokeDashoffset=CIRC;const card=document.getElementById('vo2-card');if(card)card.className='vo2-card finished';const sb=document.getElementById('vo2-sbtn');if(sb){sb.textContent='START AGAIN';sb.classList.remove('paused')}}
+function vo2Stop(){clearInterval(vo2s.interval);vo2s.interval=null;vo2s.phase='idle';const dn=document.getElementById('vo2-display');if(dn)dn.style.display='none';document.getElementById('vo2-stopbtn').style.display='none';const sb=document.getElementById('vo2-sbtn');if(sb){sb.textContent='START';sb.classList.remove('paused')}const card=document.getElementById('vo2-card');if(card)card.className='vo2-card'}
+function vo2UpdateDisplay(){const m=Math.floor(vo2s.secsLeft/60),s=vo2s.secsLeft%60;const t=document.getElementById('vo2-time');if(t)t.textContent=`${m}:${s.toString().padStart(2,'0')}`;const progress=vo2s.secsLeft/vo2s.totalSecs;const ring=document.getElementById('vo2-rfill');if(ring){ring.style.strokeDashoffset=CIRC*(1-progress);ring.style.stroke=vo2s.phase==='work'?'var(--accent)':'var(--text2)'}const ph=document.getElementById('vo2-phase');if(ph){ph.textContent=vo2s.phase==='work'?'WORK':'REST';ph.style.color=vo2s.phase==='work'?'var(--accent)':'var(--text2)'}const si=document.getElementById('vo2-setinfo');if(si)si.textContent=`Round ${vo2s.set} of ${vo2s.sets}`;const card=document.getElementById('vo2-card');if(card)card.className='vo2-card '+(vo2s.phase==='work'?'working':'resting');const te=document.getElementById('vo2-time');if(te)te.style.color=vo2s.secsLeft<=10?'var(--bad)':'var(--text)'}
+function vo2RenderDots(){const el=document.getElementById('vo2-dots');if(!el)return;el.innerHTML=Array.from({length:vo2s.sets},(_,i)=>`<span class="vo2-dot${i<vo2s.set-1?' done':i===vo2s.set-1?' active':''}"></span>`).join('')}
+function vo2Html(){return`<div class="vo2-card" id="vo2-card"><div class="vo2-header"><div class="vo2-title">Interval Timer</div><div class="vo2-setup"><div class="vo2-inp-g"><label class="vo2-inp-lbl">Work (min)</label><input class="vo2-inp" type="number" inputmode="decimal" id="vo2-w" value="4" min="0.5" max="30"></div><div class="vo2-inp-g"><label class="vo2-inp-lbl">Rest (min)</label><input class="vo2-inp" type="number" inputmode="decimal" id="vo2-r" value="3" min="0.5" max="30"></div><div class="vo2-inp-g"><label class="vo2-inp-lbl">Rounds</label><input class="vo2-inp" type="number" inputmode="numeric" id="vo2-n" value="4" min="1" max="20"></div></div></div><div class="vo2-screen" id="vo2-display"><div class="vo2-phase-label" id="vo2-phase">WORK</div><div class="vo2-ring-wrap"><svg class="vo2-svg" viewBox="0 0 200 200"><circle class="vo2-track" cx="100" cy="100" r="80"/><circle class="vo2-progress" id="vo2-rfill" cx="100" cy="100" r="80"/></svg><div class="vo2-countdown" id="vo2-time">—</div></div><div class="vo2-round-text" id="vo2-setinfo">Round 1 of 4</div><div class="vo2-dots" id="vo2-dots"></div></div><div class="vo2-controls"><button class="vo2-btn-start" id="vo2-sbtn" onclick="vo2StartStop()">START</button><button class="vo2-btn-stop" id="vo2-stopbtn" onclick="vo2Stop()" style="display:none">STOP</button></div></div>`}
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderHdr();
+renderWorkout();
+</script>
+</body>
+</html>
